@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roberto Fernández · Portfolio</title>
+<meta name="description" content="Portfolio de Roberto Fernández, estudiante de DAM en Málaga: videojuegos y proyectos creativos.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path fill='%23d9534f' d='M0 4l4-4 4 4z'/><path fill='%23f4ead0' d='M1 4h6v4H1z'/></svg>">
+<style>
+/* Colores del pueblo, usados también en la página */
+:root{--tinta:#1f2a44;--papel:#fbfdf6;--hierba:#8fd694;--hoja:#2f7d5b;--tejado:#c8433f;--agua:#4aa8d8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--hierba);color:var(--tinta);font:17px/1.6 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--tinta);color:#fff}
+header h1{margin:0;font:700 1.15rem system-ui,sans-serif}
+button,.boton{font:700 .95rem system-ui,sans-serif;background:var(--papel);color:var(--tinta);border:3px solid var(--tinta);box-shadow:0 0 0 2px #fff;border-radius:6px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+:focus-visible{outline:4px solid #ffd23f;outline-offset:3px}
+
+/* Vista de juego */
+#juego{position:relative;flex:1;min-height:320px}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:pointer}
+#ayuda{position:absolute;left:12px;bottom:12px;right:12px;width:fit-content;margin:0;padding:6px 12px;background:var(--papel);border:3px solid var(--tinta);border-radius:6px;font:600 1rem/1.45 system-ui,sans-serif}
+
+/* Cuadro de diálogo retro */
+dialog{width:min(560px,calc(100% - 24px));margin:auto auto 16px;padding:18px 20px;background:var(--papel);color:var(--tinta);border:4px solid #506878;border-radius:8px;box-shadow:inset 0 0 0 3px #a8d0e8,0 0 0 2px var(--tinta)}
+dialog{max-height:75dvh;overflow:auto}
+dialog ul{padding-left:1.2rem}
+dialog{font-size:1.1rem}
+dialog::backdrop{background:rgb(31 42 68/.35)}
+dialog h2{margin:0 0 6px;font:700 1.2rem system-ui,sans-serif}
+
+/* Página normal */
+main{max-width:46rem;margin:0 auto;padding:16px}
+section{background:var(--papel);border:3px solid var(--tinta);border-radius:10px;padding:4px 20px 12px;margin-bottom:16px}
+h2{font:700 1.3rem system-ui,sans-serif}
+a{color:#14588a}
+li{margin-bottom:6px}
+nav{display:flex;flex-wrap:wrap;gap:10px}
+.solo-juego{display:none}
+.con-juego.modo-juego .solo-juego{display:inline-block}
+#texto-dialogo canvas{position:static;width:120px;height:120px;image-rendering:pixelated}
+#texto-dialogo ul.fichas{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.fichas li{text-align:center;border:2px solid var(--tinta);border-radius:8px;padding:6px}
+.insignia{display:block;max-width:100%;height:20px;object-fit:contain}
+.fichas .insignia{margin:4px auto 0}
+.sin-insignia{display:block;font-weight:700;font-size:.8rem;overflow-wrap:anywhere}
+.fichas canvas{display:block;margin:0 auto;width:72px!important;height:72px!important}
+@media (max-width:480px){header{padding:8px 10px}header h1{font-size:1rem}nav{gap:8px}nav button{font-size:.8rem;padding:6px 8px}}
+/* Sin JavaScript solo se ve la página normal */
+#juego,#cambiar{display:none}
+.con-juego #cambiar{display:inline-block}
+.con-juego.modo-juego{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.con-juego.modo-juego #juego{display:block}
+.con-juego.modo-juego main{display:none}
+/* Capa de rótulos: no se pixela ni captura los toques */
+#rotulos{pointer-events:none;image-rendering:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>Roberto Fernández · DAM y videojuegos</h1>
+  <nav>
+    <button id="coleccion" type="button" class="solo-juego">Criaturas 0/11</button>
+    <button id="sonido" type="button" class="solo-juego" aria-pressed="false">Sonido: no</button>
+    <button id="cambiar" type="button">Ver como página</button>
+  </nav>
+</header>
+
+<div id="juego">
+  <canvas id="mapa" tabindex="0" aria-label="Pueblo interactivo. Muévete con las flechas y entra en los edificios. Todo el contenido está también en Ver como página."></canvas>
+  <canvas id="rotulos" aria-hidden="true"></canvas>
+  <p id="ayuda" role="status">Muévete con las flechas, WASD o tocando el mapa. Habla con la guía y busca las criaturas.</p>
+</div>
+
+<main>
+  <section id="sobre-mi">
+    <h2>Sobre mí</h2>
+    <p>Estudio Desarrollo de Aplicaciones Multiplataforma (DAM) en Davante Medac, en Málaga. Quiero programar videojuegos o proyectos con un lado creativo. Soy curioso, creativo y resolutivo, y me gusta trabajar en equipo.</p>
+  </section>
+  <section id="intereses">
+    <h2>Intereses</h2>
+    <ul>
+      <li>Desarrollo de videojuegos</li>
+      <li>Inteligencia artificial aplicada a juegos</li>
+      <li>Aplicaciones donde la parte creativa tenga peso</li>
+    </ul>
+  </section>
+  <section id="tecnologias">
+    <h2>Tecnologías</h2>
+    <ul>
+      <li><strong>Lenguajes:</strong> Java, JavaScript, Python, Kotlin</li>
+      <li><strong>Web y móvil:</strong> HTML5, Android</li>
+      <li><strong>Datos:</strong> MySQL, PostgreSQL, MongoDB, pandas</li>
+      <li><strong>Videojuegos:</strong> Unity</li>
+    </ul>
+  </section>
+  <section id="proyectos">
+    <h2>Proyectos</h2>
+    <ul>
+      <li id="p-wii"><a href="https://github.com/barreche02/menu-wii">Menú estilo Wii</a> (casi terminado): mi marca personal convertida en un menú de consola.</li>
+      <li id="p-impostor"><a href="https://github.com/barreche02/impostor-pokemon">Impostor Pokémon</a> (en desarrollo): juego en equipo para descubrir quién ha recibido algo distinto.</li>
+      <li id="p-loia"><a href="https://claude.ai/artifact/Vaz6VoxZPsEyFk35QcXocz">LoIA</a> (en desarrollo): un mini-MOBA 2D en el que dos IAs aprenden a jugar.</li>
+    </ul>
+  </section>
+  <section id="contacto">
+    <h2>Contacto</h2>
+    <ul>
+      <li>Correo: <a href="mailto:robertobarreche@gmail.com">robertobarreche@gmail.com</a></li>
+      <li><a href="https://www.linkedin.com/in/roberto-fern%C3%A1ndez-s%C3%A1nchez">LinkedIn</a></li>
+      <li><a href="https://github.com/barreche02">GitHub</a></li>
+    </ul>
+  </section>
+  <footer><small>Gráficos del pueblo: <a href="https://limezu.itch.io/serenevillage2">Serene Village, de LimeZu</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>), con piezas recortadas y adaptadas. Personaje y código propios.</small></footer>
+</main>
+
+<dialog id="dialogo" aria-labelledby="titulo-dialogo">
+  <h2 id="titulo-dialogo"></h2>
+  <div id="texto-dialogo"></div>
+  <form method="dialog"><button>Cerrar</button></form>
+</dialog>
+
+<script>
+"use strict";
+/* ---------- 1. Mapa ----------
+   El pueblo se describe con coordenadas, medidas en casillas de 16×16 */
+const AN = 16, AL = 16, COLS = 30, FILAS = 23;
+
+// recorte: [columna, fila en la hoja, ancho, alto] en casillas
+// x, y: posición en el mapa; entrada: columna de la puerta dentro del edificio
+const EDIFICIOS = [
+  { nombre: "Mi casa", recorte: [10, 33, 3, 4], x: 5, y: 3, entrada: 1, fuente: "#sobre-mi p" },
+  { nombre: "Buzón", recorte: [7, 16, 1, 1], x: 9, y: 6, entrada: 0, fuente: "#contacto ul" },
+  { nombre: "Laboratorio", recorte: [0, 46, 5, 4], x: 19, y: 3, entrada: 2, fuente: "#tecnologias ul", emblema: "matraz" },
+  { nombre: "Centro de descanso", recorte: [10, 21, 5, 4], x: 4, y: 12, entrada: 2, fuente: "#intereses ul", emblema: "corazon" },
+  { nombre: "Gimnasio", recorte: [0, 50, 5, 4], x: 19, y: 12, entrada: 2, fuente: "#proyectos ul", emblema: "trofeo", medalla: true }
+];
+const puertaDe = e => ({ x: e.x + e.entrada, y: e.y + e.recorte[3] - 1 });
+
+// Rectángulos [x, y, ancho, alto]
+const CAMINOS = [
+  [6, 8, 17, 2], [6, 6, 1, 2], [9, 7, 1, 1], [21, 6, 1, 2],
+  [14, 10, 2, 7], [6, 17, 17, 2], [6, 15, 1, 2], [21, 15, 1, 2]
+];
+const ESTANQUE = [12, 19, 6, 3];
+const FLORES = [[3,8,2],[11,4,3],[17,4,4],[26,8,5],[3,20,6],[7,20,4],[11,12,2],[18,11,3],[22,20,5],[26,17,2],[4,4,4],[25,4,6]];
+// Adornos: [columna, fila en la hoja, x, y]
+const ADORNOS = [[7,14,16,11],[4,18,4,6],[5,18,8,6],[7,12,3,5],[7,12,26,5],[1,15,24,20],[7,12,10,15],[7,12,18,15],[7,12,25,15]];
+
+const dentro = (x, y, [rx, ry, w, h]) => x >= rx && x < rx + w && y >= ry && y < ry + h;
+const esCamino = (x, y) => CAMINOS.some(r => dentro(x, y, r));
+const esBosque = (x, y) => x < 2 || x >= COLS - 2 || y < 2 || y >= FILAS - 1;
+function libre(x, y) {
+  if (habitanteEn(x, y)) return false;
+  if (esBosque(x, y) || dentro(x, y, ESTANQUE)) return false;
+  if (ADORNOS.some(a => a[2] === x && a[3] === y)) return false;
+  // Se puede pasar por detrás del tejado (primera fila), pero no por las paredes
+  return !EDIFICIOS.some(e => {
+    const p = puertaDe(e);
+    return dentro(x, y, [e.x, e.y + 1, e.recorte[2], e.recorte[3] - 1]) && !(x === p.x && y === p.y);
+  });
+}
+
+const lienzo = document.getElementById("mapa");
+const ctx = lienzo.getContext("2d");
+const capa = document.getElementById("rotulos");
+const texto2d = capa.getContext("2d");
+const dialogo = document.getElementById("dialogo");
+
+// Posición en casillas; "ruta" es la lista de casillas que quedan por andar
+const jugador = { x: 14, y: 9, ruta: [], mira: "abajo", paso: 0 };
+const camara = { x: 0, y: 0 };
+const medallas = new Set();
+const hoja = new Image();
+hoja.src = "serene_village.png";
+
+/* ---------- 2. Dibujo ----------
+   Los gráficos se pintan una sola vez, píxel a píxel, en lienzos pequeños
+   ("sprites") y después solo se copian en cada fotograma. */
+const TINTA = "#283038";
+function crear(w, h, pintar) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  const r = (color, x, y, an = 1, al = 1) => { g.fillStyle = color; g.fillRect(x, y, an, al); };
+  pintar(r);
+  return c;
+}
+// Convierte un dibujo hecho con letras en un sprite (el punto es transparente)
+function deLetras(filas, paleta) {
+  return crear(filas[0].length, filas.length, r =>
+    filas.forEach((fila, y) => [...fila].forEach((l, x) => { if (l !== ".") r(paleta[l], x, y); })));
+}
+// Personaje original: sudadera verde azulada y pelo castaño
+const PALETA = { k: TINTA, h: "#784828", H: "#a86838", s: "#f8c8a0", c: "#209888", C: "#40c8b0", p: "#405080", z: "#f8f8f8" };
+const CABEZAS = {
+  abajo: [
+    "....kkkkkkkk....","...khhHHHHhhk...","..khHHHHHHhhhk..","..khhhhhhhhhhk..",
+    "..khhsshhsshhk..","..khsssssssshk..","..kssksssskssk..","...ksksssskskk..","...ksssssssk....","....kkkkkkkk...."],
+  arriba: [
+    "....kkkkkkkk....","...khhHHHHhhk...","..khHHHHHHhhhk..","..khHHhhhhhhhk..",
+    "..khhhhhhhhhhk..","..khhhhhhhhhhk..","..khhhhhhhhhhk..","...khhhhhhhhk...","...kshhhhhhsk...","....kkkkkkkk...."],
+  derecha: [
+    "....kkkkkkk.....","...khhHHHHhk....","..khHHHHHHhhk...","..khhhhhhhhhhk..",
+    "..khhhhhhsshhk..","..khhhhsssssk...","..khhsssssksk...","...khsssssksk...","....kssssssk....","....kkkkkkk....."]
+};
+const TORSO = [
+  "...kcCCccCCck...","..kcccCCCCccck..","..ksccccccccsk..","..kkkcccccckkk.."];
+const PIERNAS = [
+  ["....kppppppk....","....kppkkppk....","....kzzk.kzzk...",".....kk...kk...."],
+  ["....kppppppk....","...kzzpkkppk....","....kk...kzzk...","..........kk...."],
+  ["....kppppppk....","....kppkkpzzk...","...kzzk...kk....","....kk.........."]
+];
+const SPRITES = {};
+for (const lado of ["abajo", "arriba", "derecha"])
+  SPRITES[lado] = PIERNAS.map(p => deLetras([...CABEZAS[lado], ...TORSO, ...p], PALETA));
+function reflejar(img) {                              // se refleja el lado derecho
+  const c = crear(16, 18, () => {});
+  const g = c.getContext("2d"); g.translate(16, 0); g.scale(-1, 1); g.drawImage(img, 0, 0);
+  return c;
+}
+SPRITES.izquierda = SPRITES.derecha.map(reflejar);
+
+const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)");
+/* ---------- Criaturas de tecnologías ----------
+   Escribe en "uso" para qué has usado cada una: aparecerá en su ficha */
+const CRIATURAS = [
+  { tec: "Java", nombre: "Tacilla", tipo: "taza", color: "#e8784a", x: 2, y: 3, uso: "" },
+  { tec: "JavaScript", nombre: "Chasqui", tipo: "rayo", color: "#f8d030", x: 10, y: 2, uso: "Mueve este pueblo: el mapa, el personaje y los diálogos." },
+  { tec: "Python", nombre: "Sisi", tipo: "serpiente", color: "#58b858", x: 17, y: 2, uso: "Se usa en LoIA para entrenar a las dos inteligencias artificiales." },
+  { tec: "Kotlin", nombre: "Cometín", tipo: "gota", color: "#9868e0", x: 27, y: 7, uso: "" },
+  { tec: "HTML5", nombre: "Ladri", tipo: "cubo", color: "#e85838", x: 2, y: 11, uso: "Da estructura a esta web y dibuja el pueblo en un canvas." },
+  { tec: "Android", nombre: "Movilín", tipo: "movil", color: "#40c890", x: 12, y: 13, uso: "" },
+  { tec: "MySQL", nombre: "Cajonet", tipo: "archivo", color: "#4890c8", x: 27, y: 14, uso: "" },
+  { tec: "PostgreSQL", nombre: "Buhodato", tipo: "buho", color: "#6878c8", x: 2, y: 21, uso: "" },
+  { tec: "MongoDB", nombre: "Folio", tipo: "hoja", color: "#a8d878", x: 9, y: 21, uso: "" },
+  { tec: "pandas", nombre: "Tablito", tipo: "tabla", color: "#e8e8f0", x: 20, y: 20, uso: "Está previsto para analizar las partidas de LoIA." },
+  { tec: "Unity", nombre: "Cubix", tipo: "cubo", color: "#9098a8", x: 27, y: 21, uso: "Es el motor de LoIA." }
+];
+// criaturas.png: dibujos propios de 24×24, en el mismo orden que la lista
+const hojaCriaturas = new Image();
+const halladas = new Set();
+CRIATURAS.forEach(c => c.img = crear(24, 24, () => {}));
+hojaCriaturas.onload = () => CRIATURAS.forEach((c, i) =>
+  c.img.getContext("2d").drawImage(hojaCriaturas, i * 24, 0, 24, 24, 0, 0, 24, 24));
+hojaCriaturas.src = "criaturas.png";
+
+/* ---------- Habitantes ---------- */
+const HABITANTES = [
+  { nombre: "Vega, la guía", x: 16, y: 7, ropa: ["#d84878", "#f878a0"], frases: [
+    "¡Bienvenido! Este pueblo cuenta quién es Roberto.",
+    "Entra en los edificios, abre el buzón y busca las 11 criaturas escondidas.",
+    "¿Tienes prisa? Pulsa \"Ver como página\" y lo tendrás todo junto." ] },
+  { nombre: "Nico, el compañero", x: 17, y: 13, ropa: ["#e89020", "#f8c050"], frases: [
+    "A Roberto se le da bien razonar y resolver problemas.",
+    "Y le gusta trabajar en equipo. El juego del impostor lo está haciendo con más gente.",
+    "Pásate por el Gimnasio para ver sus proyectos." ] },
+  { nombre: "Olmo, el pescador", x: 10, y: 20, ropa: ["#4868b8", "#7098e0"], frases: [
+    "Chsss... que espantas a los peces.",
+    "¿Un secreto? Cuando no programa, a Roberto le tiran el deporte y los videojuegos.",
+    "De Cyberpunk a LoL. Dice que ahí es donde se puede ser creativo." ] }
+];
+HABITANTES.forEach(h => {
+  const paleta = { ...PALETA, c: h.ropa[0], C: h.ropa[1], h: "#383040", H: "#605870" };
+  h.sprites = {};
+  for (const lado of ["abajo", "arriba", "derecha"]) h.sprites[lado] = deLetras([...CABEZAS[lado], ...TORSO, ...PIERNAS[0]], paleta);
+  h.sprites.izquierda = reflejar(h.sprites.derecha);
+  Object.assign(h, { casaX: h.x, casaY: h.y, px: h.x, py: h.y, mira: "abajo", espera: 2, frase: 0 });
+});
+const habitanteEn = (x, y) => HABITANTES.find(h => h.x === x && h.y === y);
+
+/* ---------- Mascota ---------- */
+const MASCOTA = deLetras([".kk......kk.",".kok....kok.",".koakkkkaok.","..koooooook.",".kookooookok",".kooooooooek",".koorwwwrook","..koowwwok..","...kkkkkk...","...kk..kk..."],
+  { k: TINTA, o: "#f8b848", a: "#f87858", w: "#fff0d0", r: "#f87858", e: "#f8b848" });
+const mascota = { x: 13, y: 9, destino: [13, 9], emocion: 0 };
+
+function abrir(titulo, ...nodos) {
+  pulsadas.length = 0;
+  jugador.ruta = [];
+  document.getElementById("titulo-dialogo").textContent = titulo;
+  document.getElementById("texto-dialogo").replaceChildren(...nodos);
+  if (!dialogo.open) dialogo.showModal();
+}
+function crearElemento(etiqueta, texto) {
+  const el = document.createElement(etiqueta);
+  if (texto) el.textContent = texto;
+  return el;
+}
+function retrato(img) {
+  const c = crearElemento("canvas");
+  c.width = c.height = 24;
+  c.getContext("2d").drawImage(img, (24 - img.width) / 2, (24 - img.height) / 2);
+  return c;
+}
+// La misma insignia de shields.io que usa el README de GitHub: [color, icono, color del texto]
+const INSIGNIAS = {
+  Java: ["ED8B00", "openjdk"], JavaScript: ["F7DF1E", "javascript", "black"],
+  Python: ["3776AB", "python"], Kotlin: ["7F52FF", "kotlin"], HTML5: ["E34F26", "html5"],
+  Android: ["3DDC84", "android", "black"], MySQL: ["4479A1", "mysql"],
+  PostgreSQL: ["4169E1", "postgresql"], MongoDB: ["47A248", "mongodb"],
+  pandas: ["150458", "pandas"], Unity: ["000000", "unity"]
+};
+function insignia(tec) {
+  const [color, icono, texto = "white"] = INSIGNIAS[tec];
+  const img = crearElemento("img");
+  img.className = "insignia";
+  img.alt = tec;
+  img.height = 20;
+  // Si el servicio no responde, se muestra el nombre escrito
+  img.onerror = () => {
+    const nombre = crearElemento("span", tec);
+    nombre.className = "sin-insignia";
+    img.replaceWith(nombre);
+  };
+  img.src = "https://img.shields.io/badge/" + tec + "-" + color + "?style=flat-square&logo=" + icono + "&logoColor=" + texto;
+  return img;
+}
+function atrapar(c) {
+  halladas.add(c);
+  document.getElementById("coleccion").textContent = "Criaturas " + halladas.size + "/" + CRIATURAS.length;
+  mascota.emocion = 2;
+  sonar("premio");
+  const tecnologia = crearElemento("p");
+  tecnologia.append(insignia(c.tec));
+  const nodos = [retrato(c.img), tecnologia];
+  if (c.uso) nodos.push(crearElemento("p", c.uso));
+  if (halladas.size === CRIATURAS.length) nodos.push(crearElemento("p", "¡Colección completa! Gracias por explorar todo el pueblo."));
+  abrir("¡Has encontrado a " + c.nombre + "!", ...nodos);
+}
+function hablar(h) {
+  const dx = jugador.x - h.x, dy = jugador.y - h.y;
+  h.mira = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "derecha" : "izquierda") : (dy > 0 ? "abajo" : "arriba");
+  sonar("voz");
+  abrir(h.nombre, crearElemento("p", h.frases[h.frase++ % h.frases.length]));
+}
+document.getElementById("coleccion").addEventListener("click", () => {
+  const lista = crearElemento("ul");
+  lista.className = "fichas";
+  CRIATURAS.forEach(c => {
+    const li = crearElemento("li");
+    if (halladas.has(c)) li.append(retrato(c.img), c.nombre, insignia(c.tec));
+    else li.textContent = "Sin descubrir";
+    lista.append(li);
+  });
+  abrir("Tu colección: " + halladas.size + " de " + CRIATURAS.length, lista);
+});
+
+function moverHabitantes(dt) {
+  for (const h of HABITANTES) {
+    // Desplazamiento suave hacia la casilla actual
+    h.px += Math.max(-dt * 2, Math.min(dt * 2, h.x - h.px));
+    h.py += Math.max(-dt * 2, Math.min(dt * 2, h.y - h.py));
+    if ((h.espera -= dt) > 0 || sinMovimiento.matches) continue;
+    h.espera = 2 + Math.random() * 3;
+    if (Math.abs(jugador.x - h.x) + Math.abs(jugador.y - h.y) < 4) continue; // te espera
+    const [dx, dy, mira] = Object.values(TECLAS)[Math.floor(Math.random() * 8)];
+    const x = h.x + dx, y = h.y + dy;
+    if (Math.abs(x - h.casaX) <= 1 && Math.abs(y - h.casaY) <= 1 && libre(x, y)) { h.x = x; h.y = y; h.mira = mira; }
+  }
+}
+function moverMascota(dt) {
+  const [tx, ty] = mascota.destino;
+  mascota.x += Math.max(-dt * 5, Math.min(dt * 5, tx - mascota.x));
+  mascota.y += Math.max(-dt * 5, Math.min(dt * 5, ty - mascota.y));
+  mascota.emocion = Math.max(0, mascota.emocion - dt);
+}
+
+/* ---------- Detalles que dan vida ---------- */
+function agua(t) {
+  const [ex, ey, w, h] = ESTANQUE;
+  for (let i = 0; i < 9; i++) { // destellos que avanzan por el estanque
+    const x = ex * AN + 10 + (i * 23 + t / 90) % (w * AN - 24);
+    const y = ey * AL + 14 + (i * 13) % (h * AL - 26);
+    if (Math.floor(t / 400 + i) % 3) rect("#c8f0ff", Math.round(x), y, 4, 1);
+  }
+}
+function humo(t) {
+  const e = EDIFICIOS[0], x = e.x * AN + 35, y = e.y * AL + 2;
+  for (let i = 0; i < 3; i++) {
+    const p = (t / 2600 + i / 3) % 1, lado = 3 + Math.round(p * 4);
+    ctx.fillStyle = "rgba(240,244,248," + (0.8 * (1 - p)).toFixed(2) + ")";
+    ctx.fillRect(Math.round(x + Math.sin(p * 5) * 3 + p * 8), Math.round(y - p * 26), lado, lado);
+  }
+}
+function mariposas(t) {
+  [[7, 5, "#f8f8ff"], [24, 10, "#f8d848"], [5, 19, "#f898c0"], [20, 14, "#88d8f8"]].forEach(([bx, by, color], i) => {
+    const x = Math.round(bx * AN + Math.sin(t / 1300 + i * 2) * 28);
+    const y = Math.round(by * AL + Math.cos(t / 900 + i) * 14);
+    const ala = Math.floor(t / 180 + i) % 2 ? 3 : 1;
+    rect(color, x - ala, y, ala, 3); rect(color, x + 1, y, ala, 3); rect(TINTA, x, y, 1, 3);
+  });
+}
+
+/* ---------- Sonido (apagado hasta que se pulsa el botón) ----------
+   Música y efectos propios, generados por el navegador sin archivos */
+let audio = null, conSonido = false, reloj = 0, nota = 0;
+const MELODIA = [523, 0, 659, 784, 659, 0, 587, 523, 440, 0, 523, 659, 587, 0, 0, 0,
+                 494, 0, 587, 698, 587, 0, 523, 494, 523, 659, 784, 0, 523, 0, 0, 0];
+function tono(frecuencia, inicio, duracion, volumen, onda = "square") {
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + inicio;
+  o.type = onda; o.frequency.value = frecuencia;
+  g.gain.setValueAtTime(volumen, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + duracion);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + duracion);
+}
+function sonar(tipo) {
+  if (!conSonido) return;
+  const notas = { premio: [523, 659, 784, 1047], puerta: [330, 440], voz: [600, 700] }[tipo];
+  notas.forEach((f, i) => tono(f, i * 0.09, 0.14, 0.05));
+}
+document.getElementById("sonido").addEventListener("click", e => {
+  conSonido = !conSonido;
+  e.target.textContent = "Sonido: " + (conSonido ? "sí" : "no");
+  e.target.setAttribute("aria-pressed", conSonido);
+  clearInterval(reloj);
+  if (!conSonido) return audio.suspend();
+  audio ??= new AudioContext();
+  audio.resume();
+  reloj = setInterval(() => {
+    if (document.hidden) return;
+    const f = MELODIA[nota++ % MELODIA.length];
+    if (f) tono(f, 0, 0.3, 0.025, "triangle");
+    if (nota % 4 === 1) tono([131, 110, 123, 131][Math.floor(nota / 8) % 4], 0, 0.5, 0.04, "triangle");
+  }, 220);
+});
+
+const sprite = (img, x, y) => ctx.drawImage(img, Math.round(x), Math.round(y));
+function rect(color, x, y, w, h) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
+// Copia un trozo de la hoja de sprites (en píxeles) a una posición del mapa
+function trozo(sx, sy, w, h, x, y) { ctx.drawImage(hoja, sx, sy, w, h, Math.round(x), Math.round(y), w, h); }
+const pieza = (c, f, x, y) => trozo(c * 16, f * 16, 16, 16, x * AN, y * AL);
+
+function suelo(x, y) {
+  pieza(4, 0, x, y); // hierba
+  if (dentro(x, y, ESTANQUE)) {
+    // El estanque usa 9 piezas: esquinas, lados y centro
+    const [ex, ey, w, h] = ESTANQUE;
+    const c = x === ex ? 11 : x === ex + w - 1 ? 13 : 12;
+    const f = y === ey ? 0 : y === ey + h - 1 ? 2 : 1;
+    pieza(c, f, x, y);
+  } else if (esCamino(x, y)) {
+    pieza(10, 2, x, y); // tierra
+    // En la fila 45 de la hoja están los bordes: arriba, abajo, izquierda, derecha
+    [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy], i) => {
+      if (!esCamino(x + dx, y + dy)) pieza(i, 45, x, y);
+    });
+  }
+}
+// Emblemas propios que indican para qué sirve cada edificio
+const EMBLEMAS = {
+  matraz: deLetras(["....kkkk....",".....kk.....",".....kk.....","....kwwk....","...kwwwwk...","..kggggggk..",".kggwgggggk.",".kggggggwgk.",".kkkkkkkkkk."],
+    { k: TINTA, w: "#d8f4f8", g: "#40c878" }),
+  corazon: deLetras(["..kkk..kkk..",".krrrkkrrrk.",".krwrrrrrrk.",".krrrrrrrrk.","..krrrrrrk..","...krrrrk...","....krrk....",".....kk....."],
+    { k: TINTA, r: "#f06088", w: "#ffd8e0" }),
+  trofeo: deLetras([".kkkkkkkkkk.","kykyyyyyykyk","kykywyyyykyk",".kkyyyyyykk.","...kyyyyk...","....kyyk....",".....kk.....","...kyyyyk...","...kkkkkk..."],
+    { k: TINTA, y: "#f8c830", w: "#fff4b0" })
+};
+function dibujarEdificio(e) {
+  const [c, f, w, h] = e.recorte;
+  const x = e.x * AN, y = e.y * AL;
+  trozo(c * 16, f * 16, w * 16, h * 16, x, y);
+  if (!e.emblema) return;
+  const centro = x + w * AN / 2;
+  // Placa redondeada sobre el tejado
+  rect(TINTA, centro - 11, y + 8, 22, 18);
+  rect(TINTA, centro - 10, y + 7, 20, 20);
+  rect("#fbfdf6", centro - 10, y + 8, 20, 18);
+  sprite(EMBLEMAS[e.emblema], centro - 6, y + 13);
+  if (e.emblema === "matraz") {         // antena con luz
+    rect(TINTA, x + 66, y - 2, 3, 16);
+    rect(TINTA, x + 60, y + 2, 15, 3);
+    rect("#f85858", x + 65, y - 5, 5, 5);
+  }
+  if (e.emblema === "trofeo") {         // dos banderas
+    for (const bx of [x + 1, x + w * AN - 4]) {
+      rect(TINTA, bx, y - 8, 3, 26);
+      const lado = bx < centro ? 3 : -11;
+      rect(TINTA, bx + lado, y - 8, 11, 10);
+      rect("#f8c830", bx + lado + 1, y - 7, 9, 8);
+    }
+  }
+}
+// Escribe un cartel sobre un punto del mapa (en píxeles del mapa)
+function etiqueta(texto, mx, my, fondo = "#ffffff") {
+  // Se convierte la posición del mapa a píxeles de pantalla
+  const ex = lienzo.clientWidth / lienzo.width, ey = lienzo.clientHeight / lienzo.height;
+  const x = Math.round((mx - camara.x) * ex);
+  const y = Math.round((my - camara.y) * ey) - 24;
+  const ancho = Math.ceil(texto2d.measureText(texto).width) + 16;
+  const izq = x - Math.round(ancho / 2);
+  texto2d.fillStyle = fondo;
+  texto2d.strokeStyle = "#1f2a44";
+  texto2d.lineWidth = 2;
+  texto2d.beginPath();
+  texto2d.rect(izq, y, ancho, 24);
+  texto2d.fill();
+  texto2d.stroke();
+  texto2d.fillStyle = "#1f2a44";
+  texto2d.fillText(texto, x, y + 13);
+}
+function cartel(e) {
+  const hecho = medallas.has(e);
+  etiqueta((hecho ? "★ " : "") + e.nombre, (e.x + e.recorte[2] / 2) * AN,
+    e.y * AL - (e.emblema ? 10 : 2), hecho ? "#ffe070" : "#ffffff");
+}
+// Al acercarse a una criatura se ve qué tecnología es
+function cartelesCriaturas() {
+  CRIATURAS.filter(c => !halladas.has(c) && Math.hypot(c.x - jugador.x, c.y - jugador.y) <= 4)
+    .forEach(c => etiqueta(c.tec, (c.x + .5) * AN, c.y * AL - 10));
+}
+function dibujarJugador() {
+  const x = jugador.x * AN, y = jugador.y * AL - 4;
+  const marco = jugador.ruta.length ? [1, 0, 2, 0][Math.floor(jugador.paso * 2) % 4] : 0;
+  rect("rgba(24,56,32,.35)", Math.round(x) + 3, Math.round(y) + 16, 10, 3);
+  sprite(SPRITES[jugador.mira][marco], x, y);
+}
+function dibujar(t) {
+  const vida = sinMovimiento.matches ? 0 : t;
+  const mw = COLS * AN, mh = FILAS * AL;
+  // La cámara sigue al jugador sin salirse del mapa
+  const seguir = (pos, vista, total) =>
+    total <= vista ? (total - vista) / 2 : Math.max(0, Math.min(total - vista, pos - vista / 2));
+  camara.x = Math.round(seguir(jugador.x * AN + AN / 2, lienzo.width, mw));
+  camara.y = Math.round(seguir(jugador.y * AL, lienzo.height, mh));
+  ctx.setTransform(1, 0, 0, 1, -camara.x, -camara.y);
+  ctx.imageSmoothingEnabled = false;
+
+  const x0 = Math.floor(camara.x / AN) - 2, x1 = x0 + Math.ceil(lienzo.width / AN) + 4;
+  const y0 = Math.floor(camara.y / AL) - 3, y1 = y0 + Math.ceil(lienzo.height / AL) + 6;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) suelo(x, y);
+  FLORES.forEach(([x, y, c], i) => // las flores se mecen un píxel
+    trozo(c * 16, 12 * 16, 16, 16, x * AN + (Math.floor(vida / 700 + i) % 4 === 1 ? 1 : 0), y * AL));
+  agua(vida);
+
+  // Lo que está más abajo se pinta después: así se puede pasar por detrás
+  const cosas = [
+    ...EDIFICIOS.map(e => ({ y: e.y + e.recorte[3] - 1, pintar: () => dibujarEdificio(e) })),
+    ...ADORNOS.map(([c, f, x, y]) => ({ y, pintar: () => pieza(c, f, x, y) })),
+    { y: jugador.y + 0.1, pintar: dibujarJugador },
+    ...HABITANTES.map(h => ({ y: h.py + 0.05, pintar: () => {
+      rect("rgba(24,56,32,.35)", Math.round(h.px * AN) + 3, Math.round(h.py * AL) + 12, 10, 3);
+      sprite(h.sprites[h.mira], h.px * AN, h.py * AL - 4);
+    } })),
+    { y: mascota.y, pintar: () => {
+      const salto = mascota.emocion && !sinMovimiento.matches ? Math.abs(Math.sin(t / 110)) * 5 : 0;
+      rect("rgba(24,56,32,.35)", Math.round(mascota.x * AN) + 4, Math.round(mascota.y * AL) + 13, 8, 2);
+      sprite(MASCOTA, mascota.x * AN + 2, mascota.y * AL + 4 - salto);
+    } },
+    ...CRIATURAS.filter(c => !halladas.has(c)).map((c, i) => ({ y: c.y, pintar: () => {
+      const bote = Math.floor(vida / 450 + i) % 2;
+      rect("rgba(24,56,32,.35)", c.x * AN, c.y * AL + 13, 16, 3);
+      sprite(c.img, c.x * AN - 4, c.y * AL - 8 - bote);
+    } }))
+  ];
+  // Bosque: árboles de 32×38 píxeles solapados, también fuera del mapa
+  for (let y = Math.floor(y0 / 2) * 2; y < y1; y += 2) {
+    const desfase = Math.abs(y / 2) % 2;
+    for (let x = Math.floor(x0 / 2) * 2 - desfase; x < x1; x += 2) {
+      const borde = x < 0 || x > COLS - 2 || y < 0 || y > FILAS - 2;
+      if (borde) cosas.push({ y: y + 1, pintar: () => trozo(144, 202, 32, 38, x * AN, y * AL - 6) });
+    }
+  }
+  cosas.sort((a, b) => a.y - b.y).forEach(o => o.pintar());
+  if (!sinMovimiento.matches) { humo(t); mariposas(t); }
+
+  const dpr = window.devicePixelRatio || 1;
+  texto2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  texto2d.clearRect(0, 0, capa.width, capa.height);
+  texto2d.font = "700 15px system-ui, sans-serif";
+  texto2d.textAlign = "center";
+  texto2d.textBaseline = "middle";
+  EDIFICIOS.forEach(cartel);
+  cartelesCriaturas();
+}
+
+/* ---------- 3. Movimiento ---------- */
+// Búsqueda en anchura: encuentra el camino más corto esquivando obstáculos
+function buscarRuta(ox, oy, dx, dy) {
+  if (!libre(dx, dy)) return [];
+  const origen = ox + "," + oy;
+  const previo = new Map([[origen, null]]);
+  const cola = [[ox, oy]];
+  while (cola.length) {
+    const [x, y] = cola.shift();
+    if (x === dx && y === dy) {
+      const ruta = [];
+      for (let k = [x, y]; k && k.join() !== origen; k = previo.get(k.join())) ruta.unshift(k);
+      return ruta;
+    }
+    for (const [nx, ny] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]) {
+      if (libre(nx, ny) && !previo.has(nx + "," + ny)) {
+        previo.set(nx + "," + ny, [x, y]);
+        cola.push([nx, ny]);
+      }
+    }
+  }
+  return [];
+}
+const TECLAS = {
+  ArrowUp:[0,-1,"arriba"], w:[0,-1,"arriba"], ArrowDown:[0,1,"abajo"], s:[0,1,"abajo"],
+  ArrowLeft:[-1,0,"izquierda"], a:[-1,0,"izquierda"], ArrowRight:[1,0,"derecha"], d:[1,0,"derecha"]
+};
+const pulsadas = [];
+const tecla = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
+addEventListener("keydown", e => {
+  const k = tecla(e);
+  if (!TECLAS[k] || dialogo.open || e.ctrlKey || e.metaKey || e.altKey || !document.body.classList.contains("modo-juego")) return;
+  e.preventDefault();
+  jugador.hablarCon = null;
+  if (!pulsadas.includes(k)) pulsadas.unshift(k);
+});
+addEventListener("keyup", e => {
+  const i = pulsadas.indexOf(tecla(e));
+  if (i >= 0) pulsadas.splice(i, 1);
+});
+addEventListener("blur", () => pulsadas.length = 0);
+
+// Tocar o hacer clic: se calcula la casilla y se camina hasta ella
+lienzo.addEventListener("pointerdown", e => {
+  const r = lienzo.getBoundingClientRect();
+  const mx = (e.clientX - r.left) * lienzo.width / r.width + camara.x;
+  const my = (e.clientY - r.top) * lienzo.height / r.height + camara.y;
+  let c = Math.floor(mx / AN), f = Math.floor(my / AL);
+  // Tocar cualquier parte de un edificio lleva a su puerta
+  const tocado = EDIFICIOS.find(ed => dentro(mx / AN, my / AL, [ed.x, ed.y - 1, ed.recorte[2], ed.recorte[3] + 1]));
+  if (tocado) ({ x: c, y: f } = puertaDe(tocado));
+  // Tocar a un habitante: se camina a su lado y se habla con él
+  const vecino = habitanteEn(c, f) || habitanteEn(c, f + 1);
+  jugador.hablarCon = vecino || null;
+  if (vecino) {
+    const lados = [[0, 1], [-1, 0], [1, 0], [0, -1]].map(([dx, dy]) => [vecino.x + dx, vecino.y + dy]);
+    const aqui = lados.find(([x, y]) => x === jugador.x && y === jugador.y);
+    if (aqui) { jugador.hablarCon = null; return hablar(vecino); }
+    const destino = lados.find(([x, y]) => buscarRuta(Math.round(jugador.x), Math.round(jugador.y), x, y).length);
+    if (destino) [c, f] = destino;
+  }
+  const sig = jugador.ruta[0] || [jugador.x, jugador.y];
+  const ruta = buscarRuta(sig[0], sig[1], c, f);
+  jugador.ruta = jugador.ruta.length ? [sig, ...ruta] : ruta;
+});
+
+let visitando = null;
+function entrar(edificio) {
+  visitando = edificio;
+  sonar("puerta");
+  mascota.emocion = 2;
+  // El texto se copia de la página, así solo hay que escribirlo en un sitio
+  const copia = document.querySelector(edificio.fuente).cloneNode(true);
+  copia.removeAttribute("id");
+  const caja = crearElemento("div");
+  if (copia.tagName === "LI") {
+    const p = document.createElement("p");
+    p.append(...copia.childNodes);
+    caja.replaceChildren(p);
+  } else caja.replaceChildren(copia);
+  if (edificio.medalla) {
+    medallas.add(edificio);
+    const aviso = document.createElement("p");
+    aviso.textContent = "¡Has conseguido mi medalla! ¿Formamos equipo? Pásate por el Buzón.";
+    caja.append(aviso);
+    document.getElementById("ayuda").textContent = "Medalla conseguida. El Buzón tiene mi contacto.";
+  }
+  abrir(edificio.nombre, caja);
+}
+// Al cerrar, el personaje sale un paso para poder volver a entrar
+dialogo.addEventListener("close", () => {
+  if (visitando) {
+    const p = puertaDe(visitando);
+    jugador.x = p.x; jugador.y = p.y + 1; jugador.mira = "abajo";
+    mascota.destino = [p.x, p.y + 1];
+    visitando = null;
+  }
+  lienzo.focus({ preventScroll: true });
+});
+
+function actualizar(dt) {
+  if (dialogo.open) return;
+  if (!jugador.ruta.length && pulsadas.length) {
+    const [dx, dy, mira] = TECLAS[pulsadas[0]];
+    jugador.mira = mira;
+    const vecino = habitanteEn(jugador.x + dx, jugador.y + dy);
+    if (vecino) return hablar(vecino); // chocar con alguien inicia la charla
+    if (libre(jugador.x + dx, jugador.y + dy)) jugador.ruta = [[jugador.x + dx, jugador.y + dy]];
+  }
+  let avance = 5 * dt; // 5 casillas por segundo
+  while (avance > 0 && jugador.ruta.length) {
+    const [tx, ty] = jugador.ruta[0];
+    if (habitanteEn(tx, ty)) { jugador.ruta = []; break; } // alguien se ha cruzado
+    const dx = tx - jugador.x, dy = ty - jugador.y;
+    const dist = Math.abs(dx) + Math.abs(dy);
+    if (dx) jugador.mira = dx > 0 ? "derecha" : "izquierda";
+    else if (dy) jugador.mira = dy > 0 ? "abajo" : "arriba";
+    const tramo = Math.min(avance, dist);
+    jugador.x += Math.sign(dx) * tramo;
+    jugador.y += Math.sign(dy) * tramo;
+    jugador.paso += tramo;
+    avance -= tramo;
+    if (tramo === dist) {
+      // La mascota ocupa la casilla que acabas de dejar
+      mascota.destino = [Math.round(tx - Math.sign(dx)), Math.round(ty - Math.sign(dy))];
+      jugador.x = tx; jugador.y = ty; jugador.ruta.shift();
+      const criatura = CRIATURAS.find(c => c.x === tx && c.y === ty && !halladas.has(c));
+      if (criatura) return atrapar(criatura);
+      const edificio = EDIFICIOS.find(e => puertaDe(e).x === tx && puertaDe(e).y === ty);
+      if (edificio) return entrar(edificio);
+    }
+  }
+  if (!jugador.ruta.length && jugador.hablarCon) {
+    const h = jugador.hablarCon;
+    jugador.hablarCon = null;
+    if (Math.abs(h.x - jugador.x) + Math.abs(h.y - jugador.y) === 1) hablar(h);
+  }
+}
+
+/* ---------- 4. Tamaño, cambio de vista y bucle ---------- */
+function ajustar() {
+  const w = lienzo.clientWidth, h = lienzo.clientHeight;
+  if (!w || !h) return;
+  // Aumento en números enteros para que todos los píxeles midan lo mismo
+  const zoom = Math.max(2, Math.floor(Math.min(w / 320, h / 220)));
+  lienzo.width = Math.ceil(w / zoom);
+  lienzo.height = Math.ceil(h / zoom);
+  const dpr = window.devicePixelRatio || 1;
+  capa.width = Math.round(w * dpr);
+  capa.height = Math.round(h * dpr);
+}
+new ResizeObserver(ajustar).observe(lienzo);
+
+const boton = document.getElementById("cambiar");
+boton.addEventListener("click", () => {
+  const enJuego = document.body.classList.toggle("modo-juego");
+  boton.textContent = enJuego ? "Ver como página" : "Volver al juego";
+  pulsadas.length = 0;
+  if (!enJuego && conSonido) document.getElementById("sonido").click();
+});
+document.body.classList.add("con-juego", "modo-juego");
+
+let anterior = 0;
+function bucle(t) {
+  const dt = Math.min(0.05, (t - anterior) / 1000);
+  anterior = t;
+  if (document.body.classList.contains("modo-juego")) {
+    if (!dialogo.open) moverHabitantes(dt);
+    moverMascota(dt);
+    actualizar(dt);
+    if (hoja.complete) dibujar(t);
+  }
+  requestAnimationFrame(bucle);
+}
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>
