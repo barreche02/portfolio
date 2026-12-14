@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><path fill='%23d9534f' d='M0 4l4-4 4 4z'/><path fill='%23f4ead0' d='M1 4h6v4H1z'/></svg>">
 <style>
 /* Colores del pueblo, usados también en la página */
-:root{--tinta:#1f2a44;--papel:#fbfdf6;--hierba:#8fd694;--hoja:#2f7d5b;--tejado:#c8433f;--agua:#4aa8d8}
+:root{--tinta:#1f2a44;--papel:#fbfdf6;--hierba:#8fd694}
 *{box-sizing:border-box}
 body{margin:0;background:var(--hierba);color:var(--tinta);font:17px/1.6 system-ui,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--tinta);color:#fff}
@@ -22,10 +22,8 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;image-rend
 #ayuda{position:absolute;left:12px;bottom:12px;right:12px;width:fit-content;margin:0;padding:6px 12px;background:var(--papel);border:3px solid var(--tinta);border-radius:6px;font:600 1rem/1.45 system-ui,sans-serif}
 
 /* Cuadro de diálogo retro */
-dialog{width:min(560px,calc(100% - 24px));margin:auto auto 16px;padding:18px 20px;background:var(--papel);color:var(--tinta);border:4px solid #506878;border-radius:8px;box-shadow:inset 0 0 0 3px #a8d0e8,0 0 0 2px var(--tinta)}
-dialog{max-height:75dvh;overflow:auto}
+dialog{width:min(560px,calc(100% - 24px));margin:auto auto 16px;padding:18px 20px;background:var(--papel);color:var(--tinta);border:4px solid #506878;border-radius:8px;box-shadow:inset 0 0 0 3px #a8d0e8,0 0 0 2px var(--tinta);max-height:75dvh;overflow:auto;font-size:1.1rem}
 dialog ul{padding-left:1.2rem}
-dialog{font-size:1.1rem}
 dialog::backdrop{background:rgb(31 42 68/.35)}
 dialog h2{margin:0 0 6px;font:700 1.2rem system-ui,sans-serif}
 
@@ -428,22 +426,29 @@ document.getElementById("sonido").addEventListener("click", e => {
 const sprite = (img, x, y) => ctx.drawImage(img, Math.round(x), Math.round(y));
 function rect(color, x, y, w, h) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
 // Copia un trozo de la hoja de sprites (en píxeles) a una posición del mapa
-function trozo(sx, sy, w, h, x, y) { ctx.drawImage(hoja, sx, sy, w, h, Math.round(x), Math.round(y), w, h); }
-const pieza = (c, f, x, y) => trozo(c * 16, f * 16, 16, 16, x * AN, y * AL);
+function trozo(sx, sy, w, h, x, y, g = ctx) { g.drawImage(hoja, sx, sy, w, h, Math.round(x), Math.round(y), w, h); }
+const pieza = (c, f, x, y, g) => trozo(c * 16, f * 16, 16, 16, x * AN, y * AL, g);
 
-function suelo(x, y) {
-  pieza(4, 0, x, y); // hierba
+// El suelo no cambia: se pinta una vez en su propio lienzo y luego se copia entero
+let fondo = null;
+function pintarFondo() {
+  fondo = crear(COLS * AN, FILAS * AL, () => {});
+  const g = fondo.getContext("2d");
+  for (let y = 0; y < FILAS; y++) for (let x = 0; x < COLS; x++) suelo(x, y, g);
+}
+function suelo(x, y, g) {
+  pieza(4, 0, x, y, g); // hierba
   if (dentro(x, y, ESTANQUE)) {
     // El estanque usa 9 piezas: esquinas, lados y centro
     const [ex, ey, w, h] = ESTANQUE;
     const c = x === ex ? 11 : x === ex + w - 1 ? 13 : 12;
     const f = y === ey ? 0 : y === ey + h - 1 ? 2 : 1;
-    pieza(c, f, x, y);
+    pieza(c, f, x, y, g);
   } else if (esCamino(x, y)) {
-    pieza(10, 2, x, y); // tierra
+    pieza(10, 2, x, y, g); // tierra
     // En la fila 45 de la hoja están los bordes: arriba, abajo, izquierda, derecha
     [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([dx, dy], i) => {
-      if (!esCamino(x + dx, y + dy)) pieza(i, 45, x, y);
+      if (!esCamino(x + dx, y + dy)) pieza(i, 45, x, y, g);
     });
   }
 }
@@ -528,7 +533,10 @@ function dibujar(t) {
 
   const x0 = Math.floor(camara.x / AN) - 2, x1 = x0 + Math.ceil(lienzo.width / AN) + 4;
   const y0 = Math.floor(camara.y / AL) - 3, y1 = y0 + Math.ceil(lienzo.height / AL) + 6;
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) suelo(x, y);
+  if (!fondo) pintarFondo();
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++)
+    if (!dentro(x, y, [0, 0, COLS, FILAS])) pieza(4, 0, x, y); // hierba fuera del mapa
+  ctx.drawImage(fondo, 0, 0);
   FLORES.forEach(([x, y, c], i) => // las flores se mecen un píxel
     trozo(c * 16, 12 * 16, 16, 16, x * AN + (Math.floor(vida / 700 + i) % 4 === 1 ? 1 : 0), y * AL));
   agua(vida);
@@ -648,20 +656,13 @@ function entrar(edificio) {
   // El texto se copia de la página, así solo hay que escribirlo en un sitio
   const copia = document.querySelector(edificio.fuente).cloneNode(true);
   copia.removeAttribute("id");
-  const caja = crearElemento("div");
-  if (copia.tagName === "LI") {
-    const p = document.createElement("p");
-    p.append(...copia.childNodes);
-    caja.replaceChildren(p);
-  } else caja.replaceChildren(copia);
+  const nodos = [copia];
   if (edificio.medalla) {
     medallas.add(edificio);
-    const aviso = document.createElement("p");
-    aviso.textContent = "¡Has conseguido mi medalla! ¿Formamos equipo? Pásate por el Buzón.";
-    caja.append(aviso);
+    nodos.push(crearElemento("p", "¡Has conseguido mi medalla! ¿Formamos equipo? Pásate por el Buzón."));
     document.getElementById("ayuda").textContent = "Medalla conseguida. El Buzón tiene mi contacto.";
   }
-  abrir(edificio.nombre, caja);
+  abrir(edificio.nombre, ...nodos);
 }
 // Al cerrar, el personaje sale un paso para poder volver a entrar
 dialogo.addEventListener("close", () => {
