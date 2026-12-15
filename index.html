@@ -36,7 +36,41 @@ li{margin-bottom:6px}
 nav{display:flex;flex-wrap:wrap;gap:10px}
 .solo-juego{display:none}
 .con-juego.modo-juego .solo-juego{display:inline-block}
-#texto-dialogo canvas{position:static;width:120px;height:120px;image-rendering:pixelated}
+#texto-dialogo canvas:not(.pixel){position:static;width:120px;height:120px;image-rendering:pixelated}
+/* Interiores de los edificios */
+dialog canvas.interior{position:static;display:block;width:calc(100% + 40px);height:auto;margin:-18px -20px 10px;image-rendering:pixelated;border-bottom:4px solid #506878}
+#texto-dialogo canvas.pixel{position:static;height:auto;image-rendering:pixelated;flex:none}
+.solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.charla{display:flex;gap:14px;align-items:flex-start}
+.bocadillo{position:relative;flex:1;background:#fff;border:3px solid var(--tinta);border-radius:10px;padding:2px 14px;min-height:5.5em;cursor:pointer}
+.bocadillo::before{content:"";position:absolute;left:-12px;top:22px;border:6px solid transparent;border-right-color:var(--tinta)}
+.sellos,.tarjetas,.medallas,.frascos{list-style:none;padding:0;margin:0}
+.sellos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;padding:6px 2px}
+.sellos li,.tarjetas li,.medallas li,.frascos li{margin:0}
+.sello{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;background:#fff8e8;border:3px dashed #c8433f;border-radius:4px;color:var(--tinta);font-weight:700;text-decoration:none;text-align:center;transform:rotate(-2deg);transition:transform .15s}
+.sellos li:nth-child(even) .sello{transform:rotate(2deg)}
+.sellos .sello:hover,.sellos .sello:focus-visible{transform:translateY(-4px)}
+.sello small{font-weight:400;overflow-wrap:anywhere}
+.estante h3{margin:10px 0 4px;font:700 1rem system-ui,sans-serif}
+.frascos{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 6px 4px;border-bottom:6px solid #8a5a30;border-radius:2px}
+.frascos li{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.85rem;font-weight:700}
+.frascos canvas.pixel{animation:flotar 2.4s ease-in-out infinite}
+.frascos li:nth-child(even) canvas.pixel{animation-delay:-1.2s}
+.frascos li{position:relative}
+.frascos .criatura{position:absolute!important;top:-4px;right:-16px;width:24px}
+@keyframes flotar{50%{transform:translateY(-3px)}}
+.tarjetas,.medallas{display:grid;gap:10px;padding:4px 0}
+.tarjetas li{display:flex;gap:14px;align-items:center;background:#fff;border:3px solid var(--tinta);border-radius:8px;padding:8px 12px;box-shadow:4px 4px 0 #f06088}
+.medallas li{display:flex;gap:14px;align-items:center;background:#fff;border:3px solid var(--tinta);border-radius:8px;padding:8px 12px}
+.medallas p{margin:0;font-size:1rem}
+.medallas a{font-weight:700}
+.estado{display:inline-block;margin-left:6px;padding:0 8px;border-radius:99px;background:#c8e8f8;font-size:.8rem;font-weight:700}
+.estado.terminado{background:#ffe070}
+.ganada{display:flex;gap:12px;align-items:center;font-weight:700}
+.ganada canvas.pixel{animation:ganar .8s ease-out}
+@keyframes ganar{0%{transform:scale(0) rotate(-40deg)}60%{transform:scale(1.25) rotate(10deg)}100%{transform:none}}
+@media (max-width:480px){.medallas li,.tarjetas li{gap:10px;padding:8px}.medallas canvas.pixel,.tarjetas canvas.pixel,.charla canvas.pixel{width:32px!important}}
+@media (prefers-reduced-motion:reduce){dialog *{animation:none!important;transition:none!important}}
 #texto-dialogo ul.fichas{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .fichas li{text-align:center;border:2px solid var(--tinta);border-radius:8px;padding:6px}
 .insignia{display:block;max-width:100%;height:20px;object-fit:contain}
@@ -127,11 +161,11 @@ const AN = 16, AL = 16, COLS = 30, FILAS = 23;
 // recorte: [columna, fila en la hoja, ancho, alto] en casillas
 // x, y: posición en el mapa; entrada: columna de la puerta dentro del edificio
 const EDIFICIOS = [
-  { nombre: "Mi casa", recorte: [10, 33, 3, 4], x: 5, y: 3, entrada: 1, fuente: "#sobre-mi p" },
-  { nombre: "Buzón", recorte: [7, 16, 1, 1], x: 9, y: 6, entrada: 0, fuente: "#contacto ul" },
-  { nombre: "Laboratorio", recorte: [0, 46, 5, 4], x: 19, y: 3, entrada: 2, fuente: "#tecnologias ul", emblema: "matraz" },
-  { nombre: "Centro de descanso", recorte: [10, 21, 5, 4], x: 4, y: 12, entrada: 2, fuente: "#intereses ul", emblema: "corazon" },
-  { nombre: "Gimnasio", recorte: [0, 50, 5, 4], x: 19, y: 12, entrada: 2, fuente: "#proyectos ul", emblema: "trofeo", medalla: true }
+  { nombre: "Mi casa", recorte: [10, 33, 3, 4], x: 5, y: 3, entrada: 1, fuente: "#sobre-mi p", tipo: "casa" },
+  { nombre: "Buzón", recorte: [7, 16, 1, 1], x: 9, y: 6, entrada: 0, fuente: "#contacto ul", tipo: "correos" },
+  { nombre: "Laboratorio", recorte: [0, 46, 5, 4], x: 19, y: 3, entrada: 2, fuente: "#tecnologias ul", tipo: "laboratorio", emblema: "matraz" },
+  { nombre: "Centro de descanso", recorte: [10, 21, 5, 4], x: 4, y: 12, entrada: 2, fuente: "#intereses ul", tipo: "descanso", emblema: "corazon" },
+  { nombre: "Gimnasio", recorte: [0, 50, 5, 4], x: 19, y: 12, entrada: 2, fuente: "#proyectos ul", tipo: "gimnasio", emblema: "trofeo", medalla: true }
 ];
 const puertaDe = e => ({ x: e.x + e.entrada, y: e.y + e.recorte[3] - 1 });
 
@@ -275,6 +309,7 @@ const mascota = { x: 13, y: 9, destino: [13, 9], emocion: 0 };
 function abrir(titulo, ...nodos) {
   pulsadas.length = 0;
   jugador.ruta = [];
+  dialogo.querySelector(".interior")?.remove();
   document.getElementById("titulo-dialogo").textContent = titulo;
   document.getElementById("texto-dialogo").replaceChildren(...nodos);
   if (!dialogo.open) dialogo.showModal();
@@ -452,9 +487,10 @@ function suelo(x, y, g) {
     });
   }
 }
+const FILAS_MATRAZ = ["....kkkk....",".....kk.....",".....kk.....","....kwwk....","...kwwwwk...","..kggggggk..",".kggwgggggk.",".kggggggwgk.",".kkkkkkkkkk."];
 // Emblemas propios que indican para qué sirve cada edificio
 const EMBLEMAS = {
-  matraz: deLetras(["....kkkk....",".....kk.....",".....kk.....","....kwwk....","...kwwwwk...","..kggggggk..",".kggwgggggk.",".kggggggwgk.",".kkkkkkkkkk."],
+  matraz: deLetras(FILAS_MATRAZ,
     { k: TINTA, w: "#d8f4f8", g: "#40c878" }),
   corazon: deLetras(["..kkk..kkk..",".krrrkkrrrk.",".krwrrrrrrk.",".krrrrrrrrk.","..krrrrrrk..","...krrrrk...","....krrk....",".....kk....."],
     { k: TINTA, r: "#f06088", w: "#ffd8e0" }),
@@ -648,6 +684,203 @@ lienzo.addEventListener("pointerdown", e => {
   jugador.ruta = jugador.ruta.length ? [sig, ...ruta] : ruta;
 });
 
+/* ---------- Interiores ----------
+   Al entrar en un edificio se ve por dentro (dibujado aquí, píxel a píxel) y
+   su contenido se presenta a su manera. El texto sale siempre de la página. */
+const SUELO_Y = 40;
+const MUEBLES = {
+  casa: r => {
+    r(TINTA, 71, 7, 18, 14); r("#8fd694", 72, 8, 16, 12); r("#4aa8d8", 72, 8, 16, 5); r("#f8d030", 84, 9, 3, 3); // cuadro
+    r(TINTA, 109, 25, 40, 15); r("#c8433f", 110, 29, 38, 10); r("#fbfdf6", 111, 26, 11, 5); r("#e85858", 110, 34, 38, 2); // cama
+    r(TINTA, 43, 33, 10, 8); r("#a86838", 44, 34, 8, 6); r("#2f7d5b", 41, 22, 14, 11); r("#58b858", 43, 23, 5, 5); // planta
+  },
+  correos: r => {
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { r(TINTA, 108 + i * 10, 5 + j * 9, 10, 9); r("#c89048", 109 + i * 10, 6 + j * 9, 8, 7); r("#fbfdf6", 110 + i * 10, 8 + j * 9, 6, 3); }
+    r(TINTA, 104, 30, 50, 11); r("#9a6634", 105, 31, 48, 9); r("#c89048", 105, 31, 48, 2); // mostrador
+    r("#fbfdf6", 112, 27, 9, 4); r("#f8d030", 125, 26, 9, 5); r(TINTA, 128, 28, 3, 1); // cartas
+    r(TINTA, 46, 26, 12, 15); r("#c8433f", 47, 27, 10, 13); r(TINTA, 49, 30, 6, 1); // buzón rojo
+  },
+  laboratorio: r => {
+    for (const y of [12, 26]) {
+      r("#8a5a30", 104, y, 48, 3);
+      ["#40c878", "#f0a030", "#4aa8d8", "#e85878", "#9868e0"].forEach((c, i) => { r(TINTA, 107 + i * 9, y - 8, 6, 8); r(c, 108 + i * 9, y - 4, 4, 3); r("#d8f4f8", 108 + i * 9, y - 7, 4, 3); });
+    }
+    r(TINTA, 30, 30, 30, 3); r("#9098a8", 31, 30, 28, 2); r(TINTA, 33, 33, 2, 8); r(TINTA, 55, 33, 2, 8); // mesa
+    r(TINTA, 38, 20, 6, 10); r("#d8f4f8", 39, 21, 4, 4); r("#40c878", 39, 25, 4, 4); r("#f85858", 48, 23, 5, 7); // tubos
+  },
+  descanso: r => {
+    r(TINTA, 103, 24, 44, 17); r("#c84068", 104, 25, 42, 7); r("#f06088", 104, 31, 42, 9); r("#f898c0", 108, 32, 12, 3); r("#f898c0", 128, 32, 12, 3); // sofá
+    r("#f8b8c8", 20, 44, 50, 8); r("#f06088", 22, 46, 46, 1); r("#f06088", 22, 49, 46, 1); // alfombra
+    r(TINTA, 40, 12, 14, 14); r("#fff0d0", 41, 13, 12, 12); r(TINTA, 46, 15, 1, 5); r(TINTA, 46, 19, 4, 1); // reloj
+  },
+  gimnasio: r => {
+    for (let x = 0; x < 160; x += 20) r("#c8b878", x, SUELO_Y, 1, 16); // tatami
+    r(TINTA, 118, 26, 24, 15); r("#9098a8", 119, 27, 22, 13); // pedestal
+    r(TINTA, 116, 12, 28, 7); r("#f8c830", 117, 13, 26, 5); r(TINTA, 121, 12, 18, 11); r("#f8c830", 122, 12, 16, 10); r("#fbfdf6", 119, 14, 3, 3); r("#fbfdf6", 138, 14, 3, 3);
+    r(TINTA, 127, 22, 6, 3); r("#c89010", 128, 22, 4, 3); r(TINTA, 124, 24, 12, 3); r("#c89010", 125, 25, 10, 1); r("#fff4b0", 124, 13, 2, 5); // copa
+    for (const x of [38, 54]) { r(TINTA, x, 6, 2, 30); r("#f8c830", x + 2, 6, 10, 8); r(TINTA, x + 2, 14, 10, 1); } // banderas
+  }
+};
+const TEMAS = {
+  casa: ["#f4d9a8", "#e8c48c", "#b07840", "#9a6634"],
+  correos: ["#cde4f0", "#b4d2e4", "#a8a8b0", "#9090a0"],
+  laboratorio: ["#e4eef0", "#cddde2", "#9098a8", "#808898"],
+  descanso: ["#fbe0e8", "#f4c8d4", "#b07840", "#9a6634"],
+  gimnasio: ["#e0d8f4", "#c8bce8", "#d8c888", "#c8b878"]
+};
+function interior(e) {
+  const [pared, raya, suelo1, suelo2] = TEMAS[e.tipo];
+  const c = crear(160, 56, r => {
+    r(pared, 0, 0, 160, SUELO_Y);
+    for (let x = 4; x < 160; x += 8) r(raya, x, 0, 2, SUELO_Y);
+    r(suelo1, 0, SUELO_Y, 160, 16);
+    for (let y = SUELO_Y; y < 56; y += 4) for (let x = (y / 4) % 2 * 8; x < 160; x += 16) r(suelo2, x, y, 8, 4);
+    r(TINTA, 0, SUELO_Y - 2, 160, 2);
+    r(TINTA, 10, 6, 24, 20); r("#a8dcf8", 11, 7, 22, 18); r("#fbfdf6", 21, 7, 2, 18); r("#fbfdf6", 11, 15, 22, 2); // ventana
+    MUEBLES[e.tipo](r);
+  });
+  const g = c.getContext("2d");
+  if (e.emblema) {
+    g.fillStyle = TINTA; g.fillRect(69, 4, 22, 18);
+    g.fillStyle = "#fbfdf6"; g.fillRect(70, 5, 20, 16);
+    g.drawImage(EMBLEMAS[e.emblema], 74, 9);
+  }
+  g.drawImage(SPRITES.abajo[0], 72, 37);
+  c.className = "interior";
+  c.setAttribute("aria-hidden", "true");
+  return c;
+}
+// Un dibujo pequeño como imagen de la página, ampliado sin suavizar
+function pixel(img, escala) {
+  const c = crearElemento("canvas");
+  c.width = img.width; c.height = img.height;
+  c.getContext("2d").drawImage(img, 0, 0);
+  c.style.width = img.width * escala + "px";
+  c.className = "pixel";
+  c.setAttribute("aria-hidden", "true");
+  return c;
+}
+const ICONOS = {
+  sobre: deLetras(["kkkkkkkkkk","kwkwwwwkwk","kwwkwwkwwk","kwwwkkwwwk","kwwwwwwwwk","kkkkkkkkkk"], { k: TINTA, w: "#fbfdf6" }),
+  maletin: deLetras(["...kkkk...","...k..k...","kkkkkkkkkk","kbbbbbbbbk","kbbbyybbbk","kbbbbbbbbk","kkkkkkkkkk"], { k: TINTA, b: "#4890c8", y: "#f8d030" }),
+  gato: deLetras(["k........k","kk......kk","kkkkkkkkkk","kwkkkkkkwk","kkkkkkkkkk",".kkkkkkkk.","..kk..kk.."], { k: TINTA, w: "#f8f8f8" }),
+  mando: deLetras([".kkkkkkkk.","kggggggggk","kgwgggggrk","kwwwggrgrk","kgwgggggrk","kggkkkkggk",".kk....kk."], { k: TINTA, g: "#9098a8", w: "#fbfdf6", r: "#e85858" }),
+  robot: deLetras(["....kk....","....rr....",".kkkkkkkk.",".kssssssk.",".ksbssbsk.",".kssssssk.",".ksskkssk.",".kkkkkkkk."], { k: TINTA, r: "#f85858", s: "#c8d0d8", b: "#40c8b0" }),
+  pincel: deLetras(["........kk",".......kwk","......kwk.",".....kwk..","....kkk...","...kyyk...","..kyyk....",".kpyk.....","kppk......","kkk......."], { k: TINTA, w: "#c89048", y: "#d8d8e0", p: "#9868e0" })
+};
+const FILAS_MEDALLA = ["..rr....rr..","..rbr..rbr..","...rbrrbr...","....rbbr....","....kkkk....","..kkmmmmkk..",".kmmwmmmmmk.",".kmwmmmmmdk.",".kmmmmmmmdk.",".kmmmmmmddk.","..kkmmddkk..","....kkkk...."];
+const MEDALLA = {};
+for (const [tipo, m, d] of [["oro", "#f8c830", "#c89010"], ["plata", "#d0d8e0", "#98a0b0"], ["bronce", "#e0985a", "#a86030"]])
+  MEDALLA[tipo] = deLetras(FILAS_MEDALLA, { k: TINTA, r: "#c8433f", b: "#4890c8", m, d, w: "#ffffff" });
+const COLORES_FRASCO = ["#40c878", "#f0a030", "#4aa8d8", "#e85878", "#9868e0"];
+const FRASCOS = COLORES_FRASCO.map(g => deLetras(FILAS_MATRAZ, { k: TINTA, w: "#d8f4f8", g }));
+
+// Escribe el texto poco a poco, como en los juegos (al pulsar, sale entero)
+function escribir(p, texto) {
+  if (sinMovimiento.matches) { p.textContent = texto; return; }
+  let n = 0;
+  const id = setInterval(() => {
+    n += 2;
+    if (n >= texto.length || !dialogo.open || !p.isConnected) n = texto.length;
+    p.textContent = texto.slice(0, n);
+    if (n === texto.length) clearInterval(id);
+  }, 22);
+  p.parentElement.addEventListener("click", () => { n = texto.length; });
+}
+const CONTENIDOS = {
+  casa(copia) {
+    const texto = copia.textContent.trim();
+    const bocadillo = crearElemento("div");
+    bocadillo.className = "bocadillo";
+    const lector = crearElemento("p", texto);
+    lector.className = "solo-lector";
+    const visible = crearElemento("p");
+    visible.setAttribute("aria-hidden", "true");
+    bocadillo.append(lector, visible);
+    const charla = crearElemento("div");
+    charla.className = "charla";
+    charla.append(pixel(SPRITES.abajo[0], 4), bocadillo);
+    escribir(visible, texto);
+    return [charla];
+  },
+  correos(copia) {
+    const lista = crearElemento("ul");
+    lista.className = "sellos";
+    for (const li of copia.children) {
+      const enlace = li.querySelector("a");
+      const antes = li.firstChild.nodeType === Node.TEXT_NODE ? li.firstChild.textContent.replace(":", "").trim() : "";
+      const nombre = antes || enlace.textContent;
+      const sello = crearElemento("a");
+      sello.className = "sello";
+      sello.href = enlace.href;
+      const icono = /linkedin/i.test(nombre) ? "maletin" : /github/i.test(nombre) ? "gato" : "sobre";
+      sello.append(pixel(ICONOS[icono], 4), nombre);
+      if (antes) sello.append(crearElemento("small", enlace.textContent));
+      const item = crearElemento("li");
+      item.append(sello);
+      lista.append(item);
+    }
+    return [crearElemento("p", "Escoge un sello y escríbeme por donde prefieras."), lista];
+  },
+  laboratorio(copia) {
+    return [...copia.children].map((li, i) => {
+      const estante = crearElemento("div");
+      estante.className = "estante";
+      const titulo = li.querySelector("strong").textContent.replace(":", "");
+      const frascos = crearElemento("ul");
+      frascos.className = "frascos";
+      li.lastChild.textContent.split(",").map(t => t.trim()).filter(Boolean).forEach(tec => {
+        const f = crearElemento("li");
+        f.append(pixel(FRASCOS[i % FRASCOS.length], 3), INSIGNIAS[tec] ? insignia(tec) : crearElemento("span", tec));
+        const criatura = CRIATURAS.find(c => c.tec === tec && halladas.has(c));
+        if (criatura) { const r = retrato(criatura.img); r.className = "pixel criatura"; r.title = criatura.nombre; f.append(r); }
+        frascos.append(f);
+      });
+      estante.append(crearElemento("h3", titulo), frascos);
+      return estante;
+    });
+  },
+  descanso(copia) {
+    const lista = crearElemento("ul");
+    lista.className = "tarjetas";
+    for (const li of copia.children) {
+      const t = li.textContent;
+      const icono = /videojuego/i.test(t) ? "mando" : /inteligencia|\bIA\b/i.test(t) ? "robot" : "pincel";
+      const tarjeta = crearElemento("li");
+      tarjeta.append(pixel(ICONOS[icono], 4), t);
+      lista.append(tarjeta);
+    }
+    return [lista];
+  },
+  gimnasio(copia) {
+    const lista = crearElemento("ul");
+    lista.className = "medallas";
+    for (const li of copia.children) {
+      const enlace = li.querySelector("a").cloneNode(true);
+      const resto = li.textContent.slice(enlace.textContent.length);
+      const estado = (resto.match(/\(([^)]+)\)/) || [])[1] || "";
+      let texto = resto.replace(/^\s*(\([^)]*\))?\s*:\s*/, "");
+      texto = texto.charAt(0).toUpperCase() + texto.slice(1);
+      const p = crearElemento("p");
+      p.append(enlace);
+      if (estado) {
+        p.append(" ");
+        const chip = crearElemento("span", estado);
+        chip.className = "estado" + (/terminad/i.test(estado) ? " terminado" : "");
+        p.append(chip);
+      }
+      const desc = crearElemento("p", texto);
+      const caja = crearElemento("div");
+      caja.append(p, desc);
+      const medalla = /terminad/i.test(estado) ? "oro" : estado ? "plata" : "bronce";
+      const item = crearElemento("li");
+      item.append(pixel(MEDALLA[medalla], 4), caja);
+      lista.append(item);
+    }
+    return [lista];
+  }
+};
+
 let visitando = null;
 function entrar(edificio) {
   visitando = edificio;
@@ -656,13 +889,18 @@ function entrar(edificio) {
   // El texto se copia de la página, así solo hay que escribirlo en un sitio
   const copia = document.querySelector(edificio.fuente).cloneNode(true);
   copia.removeAttribute("id");
-  const nodos = [copia];
+  const nodos = CONTENIDOS[edificio.tipo](copia);
   if (edificio.medalla) {
     medallas.add(edificio);
-    nodos.push(crearElemento("p", "¡Has conseguido mi medalla! ¿Formamos equipo? Pásate por el Buzón."));
+    const aviso = crearElemento("p");
+    aviso.className = "ganada";
+    aviso.append(pixel(MEDALLA.oro, 3), "¡Has conseguido mi medalla! ¿Formamos equipo? Pásate por el Buzón.");
+    nodos.push(aviso);
     document.getElementById("ayuda").textContent = "Medalla conseguida. El Buzón tiene mi contacto.";
   }
   abrir(edificio.nombre, ...nodos);
+  dialogo.prepend(interior(edificio));
+  dialogo.scrollTop = 0;
 }
 // Al cerrar, el personaje sale un paso para poder volver a entrar
 dialogo.addEventListener("close", () => {
